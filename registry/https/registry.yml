@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  registry-server:
+    image: registry:2.8.2
+    restart: always    
+    environment:
+      REGISTRY_AUTH: 'htpasswd'
+      REGISTRY_AUTH_HTPASSWD_REALM: 'Registry Realm'
+      REGISTRY_AUTH_HTPASSWD_PATH: '/auth/htpasswd'
+      NODE_TLS_REJECT_UNAUTHORIZED: 0
+      REGISTRY_HTTP_HEADERS_Access-Control-Allow-Origin: '[https://theroad-ygd.com, http://theroad-ygd.com, https://10.1.0.119, http://10.1.0.119]'
+      REGISTRY_HTTP_HEADERS_Access-Control-Allow-Methods: '[HEAD,GET,OPTIONS,DELETE]'
+      REGISTRY_HTTP_HEADERS_Access-Control-Allow-Credentials: '[true]'
+      REGISTRY_HTTP_HEADERS_Access-Control-Allow-Headers: '[Authorization,Accept,Cache-Control]'
+      REGISTRY_HTTP_HEADERS_Access-Control-Expose-Headers: '[Docker-Content-Digest]'
+      REGISTRY_STORAGE_DELETE_ENABLED: 'true'
+    volumes:
+      - /opt/registry/data:/var/lib/registry
+      - /opt/registry/auth:/auth
+    container_name: registry-https
+    networks:
+      - registry-net
+
+networks:
+  registry-net:
+    external: true

@@ -1,0 +1,31 @@
+# Check list
+- https는 nginx에서 프록시 pass로 요청할때 tls 인증 오류가 발생..
+
+# test command
+docker exec -it registry-ui-https /bin/sh
+
+getent hosts registry-https || ping -c1 registry-https
+
+curl -v https://registry-https:5000/v2
+
+docker exec -it registry-ui-https sh -lc "apk add --no-cache curl"
+
+docker exec -it registry-ui-https curl -v https://registry-https:5000/v2
+
+docker exec -it registry-ui-https curl --cacert /etc/nginx/certs/theroad-ygd.crt -v https://registry-https:5000/v2
+
+도메인을 theroad-ygd.com으로 ca인증서를 만들었는데
+도메인 명을 registry-https 로 접속을 해서 오류가 나는걸까?
+https://registry-https:5000/v2
+
+
+docker exec -it registry-ui-https curl -v https://registry-https:5000/v2
+
+curl -v https://theroad-ygd.com/v2
+
+
+docker exec -it registry-ui-https curl -v https://theroad-ygd.com:5000/v2
+
+sudo openssl x509 -inform DER -in theroad-ygd.crt -out theroad-ygd.pem
+
+sudo cp theroad-ygd.crt theroad-ygd.pem

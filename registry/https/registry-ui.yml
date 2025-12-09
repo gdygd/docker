@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  registry-ui:
+    image: joxit/docker-registry-ui:main
+    restart: always
+    extra_hosts:
+      - "theroad-ygd.com:172.22.0.3"
+    ports:
+      - 80:80
+      - 443:443
+    environment:
+      - SINGLE_REGISTRY=true
+      - REGISTRY_TITLE=Docker Registry UI
+      - DELETE_IMAGES=true
+      - SHOW_CONTENT_DIGEST=true
+#      - NGINX_PROXY_PASS_URL=https://registry-https:5000
+      - NGINX_PROXY_PASS_URL=https://registry-https:5000/v2
+      - SHOW_CATALOG_NB_TAGS=true
+      - CATALOG_MIN_BRANCHES=1
+      - CATALOG_MAX_BRANCHES=1
+      - TAGLIST_PAGE_SIZE=100
+      - REGISTRY_SECURED=false
+      - CATALOG_ELEMENTS_LIMIT=1000
+    
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - /opt/registry/certs/theroad-ygd.crt:/etc/nginx/certs/theroad-ygd.crt:ro
+      - /opt/registry/certs/theroad-ygd.key:/etc/nginx/certs/theroad-ygd.key:ro
+
+    container_name: registry-ui-https
+    networks:
+      - registry-net
+
+networks:
+  registry-net:
+    external: true

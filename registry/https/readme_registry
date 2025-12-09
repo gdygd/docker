@@ -1,0 +1,86 @@
+#0.이미지 받아오기
+docker image pull registry:2
+docker pull joxit/docker-registry-ui:latest
+
+
+#1.네트워크 생성
+docker network create registry-net
+
+# 2. Volume Mount 할 directory 생성
+#registry data
+mkdir -p /opt/registry/data
+
+#인증경로 생성
+mkdir -p /opt/registry/auth
+mkdir -p /opt/registry/certs
+
+# 2.1 OpenSSL 설정파일 생성
+sudo vi /opt/registry/certs/registry-openssl.cnf
+[ req ]
+default_bits       = 4096
+distinguished_name = req_distinguished_name
+req_extensions     = req_ext
+x509_extensions    = v3_req
+prompt             = no
+
+[ req_distinguished_name ]
+CN = theroad-ygd.com
+
+[ req_ext ]
+subjectAltName = @alt_names
+
+[ v3_req ]
+subjectAltName = @alt_names
+
+[ alt_names ]
+DNS.1 = theroad-ygd.com
+
+# 2.2 인증서 및 키 생성
+sudo openssl req -x509 -nodes -days 3650 \
+  -newkey rsa:4096 \
+  -keyout theroad-ygd.key \
+  -out theroad-ygd.crt \
+  -config registry-openssl.cnf
+
+openssl rsa -in theroad-ygd.key -out theroad-key.pem
+openssl x509 -in theroad-ygd.crt -out theroad-ygd.pem
+
+
+openssl pkey -in theroad-key.pem -text -noout
+
+
+#3. 인증 정보 생성
+#인증정보생성 생성
+sudo apt install -y apache2-utils
+#admin 계정 인증정보 생성
+sudo htpasswd -B /opt/registry/auth/htpasswd admin
+
+#3.1 도커 클라이언트에 인증서 신뢰 설정
+sudo mkdir -p /etc/docker/certs.d/theroad-ygd.com:5000
+sudo cp /opt/registry/certs/theroad-ygd.crt /etc/docker/certs.d/theroad-ygd.com:5000/ca.crt
+sudo systemctl restart docker
+
+
+#4. Run registry container!
+docker-compose -f registry.yml up -d
+
+#5로그인
+- /etc/docker/daemon.json 제거
+
+gildong@ubuntu:~/work/docker/registry/https$ docker login https://theroad-ygd.com:5000 --username admin --password gildong
+WARNING! Using --password via the CLI is insecure. Use --password-stdin.
+Login Succeeded
+
+
+#6 push
+docker tag hello-go2:latest theroad-ygd.com:5000/hello-go2:latest
+docker push theroad-ygd.com:5000/hello-go2:latest
+
+#6.1. 이미지 pull & run
+docker pull theroad-ygd.com:5000/hello-go2:latest
+docker run theroad-ygd.com:5000/hello-go2:latest
+
+#7. Run registry-web ui container!
+docker compose -f registry-ui.yml up -d
+
+https://theroad-ygd.com/

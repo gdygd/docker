@@ -1,0 +1,20 @@
+#6. registry의 Web GUI 구축
+docker run -d -p 8080:8080 \
+     --name registry-web \
+     --network registry-net \
+     -e REGISTRY_URL=http://registry:5000/v2 \
+     -e REGISTRY_NAME=10.1.0.119:5000 \
+     -e REGISTRY_BASIC_AUTH="YWRtaW46Z2lsZG9uZw==" \
+     --restart=always \
+     hyper/docker-registry-web
+
+ 0번에서 pull 해놓은 docker-registry-web 이미지를 활용하여 GUI 웹을 구축할 것이다. 각 옵션에 대한 설명은 아래와 같다.
+
+--network registry: 1번에서 생성한 network와 연결함으로써, registry container와 통신이 가능하도록 한다.
+-e REGISTRY_URL=http://registry:5000/v2: 해당 URL을 통해 registry에 repository 정보를 요청할 것이다. HOST명을 network명으로 지정해야 하는 점에 주의하자.
+-e REGISTRY_NAME=xxx.xxx.xxx.xxx:5000: 웹에 표시될 Registry의 이름이다.
+-e REGISTRY_BASIC_AUTH="dXNlcjoxMjM0"
+Registry에 접근하기 위해선, 우리가 3번 과정을 통해 지정한 인증 정보를 GUI도 알고 있어야 한다.
+이를 위해, REGISTRY_BASIC_AUTH 환경변수로 인증 정보를 제공해야 한다.
+"ID:PW"를 Base64로 인코딩하여 전달해 주면 된다. 본 커맨드의 경우 user:1234를 Base64로 인코딩한 값을 전달해 주었다.
+혹시 인코딩하는 법을 모른다면, 해당 링크에서 진행하면 된다.

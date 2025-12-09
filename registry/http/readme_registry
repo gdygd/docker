@@ -1,0 +1,71 @@
+#0.이미지 받아오기
+docker image pull registry:2
+docker image pull hyper/docker-registry-web
+
+#1.네트워크 생성
+docker network create registry-net
+
+# 2. Volume Mount 할 directory 생성
+#registry data
+mkdir -p /opt/registry/data
+
+#인증경로 생성
+mkdir -p /opt/registry/auth
+
+#3. 인증 정보 생성
+#인증정보생성 생성
+sudo apt install -y apache2-utils
+#admin 계정 인증정보 생성
+sudo htpasswd -B /opt/registry/auth/htpasswd admin
+
+#4. Run registry container!
+docker run -d -p 5000:5000 \
+    --name registry \
+    --network registry-net \
+    -v /opt/registry/data:/var/lib/registry \
+    -v /opt/registry/auth:/auth \
+    -e REGISTRY_AUTH=htpasswd \
+    -e REGISTRY_AUTH_HTPASSWD_REALM="Registry Realm" \
+    -e REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd \
+    --restart=always \
+    registry:2
+
+--network registry: 1번 과정에서 만들어둔 network와 연결한다.
+-v /data:/var/lib/registry: registry에 등록한 이미지를 영구 보존하기 위해, 로컬 스토리지와 마운팅 한다.
+-v /data/docker/auth:auth: 인증 정보를 사용하기 위해 마운팅 한다.
+-e REGISTRY_AUTH=htpasswd: registry 인증 방식을 결정한다.
+-e REGISTRY_AUTH_HTPASSWD_REALM="Registry Realm": 사용자에게 표시될 Realm 영역의 이름을 지정한다.
+-e REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd: 인증 정보가 저장되어 있는 도커 내부 위치를 지정한다.
+
+# 4.1. SSL 인증 적용 (Optional)
+-e REGISTRY_HTTP_TLS_CERTIFICATE=/certs/xxx.pem \
+-e REGISTRY_HTTP_TLS_KEY=/certs/xxx.pem \
+
+#5.push
+docker tag hello-go:latest 10.1.0.119:5000/hello-go:latest
+docker push 10.1.0.119:5000/hello-go:latest
+
+
+#5.1. Insecure Registry 등록
+vi /etc/docker/daemon.json
+아래 내용 삽입
+
+{
+  "insecure-registries": [
+    "10.1.0.119:5000",
+    "theroad-ygd.com:5000"
+  ]
+}
+
+#5.2 도커 재시작
+# flush changes
+sudo systemctl daemon-reload
+# restart docker
+sudo systemctl restart docker
+
+5.2. docker login 
+docker login 10.1.0.119:5000 --username admin --password gildong
+
+#5.3. 이미지 pull & run
+docker pull 10.1.0.119:5000/hello-go:latest
+docker run 10.1.0.119:5000/hello-go
