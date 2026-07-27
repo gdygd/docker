@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # -----------------------------
+  # Private Docker Registry
+  # -----------------------------
+  registry:
+    image: registry:2.7
+    container_name: private-registry
+    restart: unless-stopped
+    environment:
+      REGISTRY_HTTP_TLS_CERTIFICATE: /certs/registry.crt
+      REGISTRY_HTTP_TLS_KEY: /certs/registry.key
+    volumes:
+      - /opt/registry/data:/var/lib/registry
+      - ./registry/registry.crt:/certs/registry.crt:ro
+      - ./registry/registry.key:/certs/registry.key:ro
+    networks:
+      - registry-net
+    expose:
+      - "5000"  # nginx reverse proxy가 내부적으로 접근
+
+  # -----------------------------
+  # Registry UI
+  # -----------------------------
+  registry-ui:
+    image: joxit/docker-registry-ui:latest
+    container_name: registry-ui
+    restart: unless-stopped
+    environment:
+      - SINGLE_REGISTRY=true
+      - REGISTRY_TITLE=My Private Docker Registry
+      - REGISTRY_URL=https://theroad-ygd.com:5000
+    networks:
+      - registry-net
+    expose:
+      - "80"  # nginx reverse proxy가 내부적으로 접근
+
+  # -----------------------------
+  # Nginx Reverse Proxy for HTTPS
+  # -----------------------------
+  nginx:
+    image: nginx:stable-alpine
+    container_name: registry-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/registry.crt:/etc/nginx/certs/registry.crt:ro
+      - ./nginx/registry.key:/etc/nginx/certs/registry.key:ro
+    depends_on:
+      - registry
+      - registry-ui
+    networks:
+      - registry-net
+
+networks:
+  registry-net:
+    external: true

@@ -1,0 +1,15 @@
+접속 url : https://theroad-ygd.com/
+
+*인증서
+ - self signed 인증서 발급
+ openssl req -x509 -newkey rsa:4096 -nodes -sha256 \
+  -keyout registry.key \
+  -out registry.crt \
+  -days 365 \
+  -config registry-openssl.cnf
+
+*도커 클라이언트 인증서 신뢰 설정
+# Docker용 인증서 경로
+sudo mkdir -p /etc/docker/certs.d/theroad-ygd.com
+sudo cp /home/gildong/work/docker/registry/nginx/registry.crt /etc/docker/certs.d/theroad-ygd.com/ca.crt
+sudo systemctl restart docker
